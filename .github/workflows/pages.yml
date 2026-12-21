@@ -1,0 +1,46 @@
+name: Deploy Shifengye to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Unpack the tested H5 release
+        run: |
+          unzip -q shifengye-h5.zip -d site
+          cd site/shifengye
+          for file in index.html game.js game.css sound.js assets/scenes/riverland.webp; do
+            test -s "$file"
+          done
+          test -z "$(find . -type l -print -quit)"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/shifengye
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
